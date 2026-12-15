@@ -151,6 +151,7 @@ html { overflow-x: clip; }
   line-height: 1.2;
   flex-wrap: nowrap;
 }
+.header .nav-links { gap: 22px; }
 .nav-links > .nav-link,
 .nav-drop-toggle {
   display: inline-flex;
@@ -1408,7 +1409,7 @@ em, i, cite, dfn, var, address, blockquote, q, ::placeholder { font-style: norma
 @media (max-width: 1180px) {
   .search-fields { grid-template-columns: 1fr 1fr 1fr; }
   .search-submit { grid-column: 1 / -1; }
-  .nav-links { gap: 18px; font-size: 14px; }
+  .header .nav-links { gap: 18px; font-size: 14px; }
 }
 
 @media (max-width: 1100px) {
