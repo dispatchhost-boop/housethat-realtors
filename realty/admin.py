@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 
 from .models import (
@@ -355,10 +356,11 @@ class SiteSettingAdmin(admin.ModelAdmin):
         )}),
         ("Social", {"fields": ("instagram_url", "youtube_url", "facebook_url", "linkedin_url", "x_url", "pinterest_url")}),
         ("Homepage", {"fields": ("hero_image", "hero_eyebrow", "hero_title", "hero_subtitle")}),
+        ("Homepage map", {"fields": ("maps_embed_url",), "description": "Left panel on Home → Connectivity and Maps. Paste a Google Maps iframe or embed URL."}),
         ("Technical SEO", {"fields": (
             "seo_title", "seo_description", "default_canonical_base", "default_robots", "default_og_image",
             "default_meta_description_template", "sitemap_enabled", "https_enforcement", "trailing_slash",
-            "robots_extra", "ai_crawler_rules", "llms_extra", "maps_embed_url",
+            "robots_extra", "ai_crawler_rules", "llms_extra",
         )}),
         ("Schema", {"fields": (
             "organization_schema_enabled", "website_schema_enabled", "global_entity_id", "schema_logo_url",
@@ -366,6 +368,15 @@ class SiteSettingAdmin(admin.ModelAdmin):
         )}),
         ("Metrics", {"fields": ("years_experience", "families_guided", "projects_covered", "sectors_covered", "metrics_disclaimer")}),
     )
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == "maps_embed_url":
+            kwargs["widget"] = forms.Textarea(attrs={
+                "rows": 6,
+                "cols": 80,
+                "placeholder": '<iframe src="https://www.google.com/maps/embed?pb=..." width="600" height="450"></iframe>',
+            })
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     def has_add_permission(self, request):
         return not SiteSetting.objects.exists()

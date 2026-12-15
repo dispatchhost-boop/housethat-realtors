@@ -189,41 +189,6 @@ def map_embed_src(settings, page):
     return ""
 
 
-def public_stats(settings):
-    cards = []
-    mapping = [
-        (
-            settings.families_guided,
-            getattr(settings, "metric_label_families", None) or "Families guided",
-            "users",
-            "families_guided",
-        ),
-        (
-            settings.projects_covered,
-            getattr(settings, "metric_label_projects", None) or "Projects covered",
-            "building",
-            "projects_covered",
-        ),
-        (
-            settings.years_experience,
-            getattr(settings, "metric_label_years", None) or "Years of practice",
-            "guide",
-            "years_experience",
-        ),
-        (
-            settings.sectors_covered,
-            getattr(settings, "metric_label_sectors", None) or "Sectors covered",
-            "pin",
-            "sectors_covered",
-        ),
-    ]
-    for value, label, icon, key in mapping:
-        if value is not None:
-            suffix = "+" if key in ("families_guided", "projects_covered", "sectors_covered", "years_experience") else ""
-            cards.append({"value": f"{value}{suffix}", "label": label, "icon": icon, "sample": False})
-    return cards
-
-
 def sample_milestones(qs):
     rows = list(qs)
     if rows:

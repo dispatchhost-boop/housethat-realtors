@@ -98,6 +98,8 @@ WEBSITE_PAGES = [
                     "home_tool_compare",
                     "home_tool_roi",
                 ],
+                "settings_fields": ["maps_embed_url"],
+                "settings_title": "Map on the left panel",
             },
             {"slug": "launches", "label": "New launches banner", "where": "Home /#launches", "kind": "sections", "keys": ["home_launches"]},
             {"slug": "all-projects", "label": "All Projects under launches", "where": "Home /#all-projects", "kind": "sections", "keys": ["home_all_projects"]},
@@ -276,8 +278,9 @@ WEBSITE_PAGES = [
         "public_url": "/about-us/",
         "perm": "realty.change_companypage",
         "parts": [
-            {"slug": "banner", "label": "Top banner — photo and headline", "where": "/about-us/ top", "kind": "company", "fields": ["about_hero_image", "about_hero_title", "about_hero_subtitle"]},
+            {"slug": "banner", "label": "Top banner — photo and headline", "where": "/about-us/ top", "kind": "company", "fields": ["about_hero_image", "about_hero_title", "about_hero_keywords"]},
             {"slug": "mission", "label": "Mission, vision, values, commitment", "where": "About, four cards near the top", "kind": "company", "fields": ["mission", "vision", "values_text", "commitment"]},
+            {"slug": "intro", "label": "About copy above Who We Are", "where": "About, left text and right image", "kind": "company", "fields": ["about_intro_heading", "about_hero_subtitle", "about_intro_image"]},
             {"slug": "who", "label": "Who we are", "where": "About story block", "kind": "company", "fields": ["who_heading", "who_video_label", "who_we_are", "who_image", "who_video_url"]},
             {"slug": "why", "label": "Why HouseThat cards", "where": "About and Home /#why", "kind": "company", "fields": [
                 "feature_1_title", "feature_1_text", "feature_1_image",
@@ -478,7 +481,9 @@ def part_search_text(part_def):
     bits.extend(fields)
     bits.extend(keys)
     bits.extend(company_fields)
+    bits.extend(part_def.get("settings_fields") or [])
     bits.append(part_def.get("company_title") or "")
+    bits.append(part_def.get("settings_title") or "")
 
     kind = part_def.get("kind")
     try:
@@ -554,13 +559,23 @@ def page_search_text(page_def):
 
 def picker_context(page, part):
     pages_az = sorted(all_website_pages(), key=lambda item: item["label"].casefold())
+    blobs = {}
+    for item in pages_az:
+        for part_item in item["parts"]:
+            blobs[(item["slug"], part_item["slug"])] = part_search_text(part_item)
+
+    def page_blob(item):
+        bits = [item.get("slug", ""), item.get("label", ""), item.get("group", "")]
+        bits.extend(blobs[(item["slug"], part_item["slug"])] for part_item in item["parts"])
+        return " ".join(bit for bit in bits if bit)
+
     page_options = [
         {
             "slug": item["slug"],
             "label": _labeled(index, item["label"]),
             "href": website_href(item["slug"], item["parts"][0]["slug"]),
             "active": item["slug"] == page["slug"],
-            "search_text": page_search_text(item),
+            "search_text": page_blob(item),
         }
         for index, item in enumerate(pages_az)
     ]
@@ -572,10 +587,26 @@ def picker_context(page, part):
             "label": _labeled(index, item["label"]),
             "href": website_href(page["slug"], item["slug"]),
             "active": item["slug"] == part["slug"],
-            "search_text": part_search_text(item),
+            "search_text": blobs[(page["slug"], item["slug"])],
+            "other_page": False,
         }
         for index, item in enumerate(page["parts"])
     ]
+    search_parts = []
+    for item in pages_az:
+        on_this_page = item["slug"] == page["slug"]
+        for index, part_item in enumerate(item["parts"]):
+            search_parts.append({
+                "label": (
+                    _labeled(index, part_item["label"])
+                    if on_this_page
+                    else f"{item['label']} — {part_item['label']}"
+                ),
+                "href": website_href(item["slug"], part_item["slug"]),
+                "active": on_this_page and part_item["slug"] == part["slug"],
+                "search_text": blobs[(item["slug"], part_item["slug"])],
+                "other_page": not on_this_page,
+            })
     return {
         "page_label": _labeled(page_index, page["label"]),
         "part_label": _labeled(part_index, part["label"]),
@@ -586,4 +617,5 @@ def picker_context(page, part):
         "part_slug": part["slug"],
         "groups": [{"label": "All pages A–Z", "pages": page_options}],
         "parts": parts,
+        "search_parts": search_parts,
     }

@@ -57,6 +57,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
+main p,
+main li,
+main blockquote,
+main dd {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
 img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; font-family: var(--font-primary); }
@@ -957,6 +965,10 @@ em, i, cite, dfn, var, address, blockquote, q, ::placeholder { font-style: norma
   color: var(--gold);
 }
 .metrics-grid span { color: #c5d0d8; font-size: 14px; font-weight: var(--fw-medium); }
+.metrics p {
+  text-align: center;
+  hyphens: manual;
+}
 .metrics-note { color: #8fa1b0; font-size: 13px; margin-top: 22px; }
 
 .quote-card { padding: 26px; }

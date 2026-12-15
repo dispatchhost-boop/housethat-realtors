@@ -13,7 +13,6 @@ from .company_data import (
     features,
     legal_html,
     pillars,
-    public_stats,
     sample_faqs,
     sample_milestones,
     sample_team,
@@ -51,7 +50,6 @@ def _nonce(request, rotate=False):
 @require_http_methods(["GET"])
 def about_us(request):
     page = _page()
-    settings = SiteSetting.load()
     preview = _staff_preview(request)
     team = TeamMember.objects.filter(page=page)
     milestones = page.milestones.all()
@@ -80,7 +78,6 @@ def about_us(request):
             "page": page,
             "pillars": pillars(page),
             "features": features(page),
-            "stats": public_stats(settings),
             "milestones": sample_milestones(milestones),
             "team": sample_team(team),
             "team_is_sample": not team.exists(),

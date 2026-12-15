@@ -467,18 +467,35 @@
   <section class="d-card pe-card" aria-labelledby="pe-spec-title">
     <header class="pe-card__head"><p class="pe-site-tag">Website → Specifications</p><h2 class="d-card__title" id="pe-spec-title">Specifications</h2><p class="d-card__sub">{{ editor_section_meta.hint }}</p></header>
     <p class="d-help pe-panel__intro">Add specifications exactly as the developer documents them. Leave a row blank to skip it.</p>
-    {{ specs.management_form }}
-    <div class="pe-specs">
-      {% for sf in specs.forms %}
-      <div class="pe-spec">
-        {% for hidden in sf.hidden_fields %}{{ hidden }}{% endfor %}
-        {% include "crm/partials/field.html" with field=sf.title %}
-        <div class="d-field{% if sf.detail.errors %} has-error{% endif %}"><label class="d-label" for="{{ sf.detail.id_for_label }}">Detail</label>{{ sf.detail }}{% for e in sf.detail.errors %}<p class="d-error">{{ e }}</p>{% endfor %}</div>
-        {% if sf.instance.pk %}<label class="pe-spec__del">{{ sf.DELETE }} Remove</label>{% endif %}
+    <div data-formset data-formset-prefix="{{ specs.prefix }}" data-formset-max="30">
+      {{ specs.management_form }}
+      {% if specs.non_form_errors %}<div class="d-form-errors" role="alert">{% for e in specs.non_form_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="pe-specs" data-formset-body>
+        {% for sf in specs.forms %}
+        <div class="pe-spec" data-formset-row>
+          {% for hidden in sf.hidden_fields %}{{ hidden }}{% endfor %}
+          {% include "crm/partials/field.html" with field=sf.title %}
+          <div class="d-field{% if sf.detail.errors %} has-error{% endif %}"><label class="d-label" for="{{ sf.detail.id_for_label }}">Detail</label>{{ sf.detail }}{% for e in sf.detail.errors %}<p class="d-error">{{ e }}</p>{% endfor %}</div>
+          {% if sf.DELETE %}<label class="pe-spec__del">{{ sf.DELETE }} Remove</label>{% endif %}
+        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
+      <template data-formset-empty>
+        <div class="pe-spec" data-formset-row>
+          {% with sf=specs.empty_form %}
+          {% for hidden in sf.hidden_fields %}{{ hidden }}{% endfor %}
+          {% include "crm/partials/field.html" with field=sf.title %}
+          <div class="d-field"><label class="d-label" for="{{ sf.detail.id_for_label }}">Detail</label>{{ sf.detail }}</div>
+          {% if sf.DELETE %}<label class="pe-spec__del">{{ sf.DELETE }} Remove</label>{% endif %}
+          {% endwith %}
+        </div>
+      </template>
+      <div class="pe-faq-actions">
+        <button type="button" class="btn btn-ghost" data-formset-add>{% icon "plus" 16 %} Add specification</button>
+        <p class="d-help pe-faq-actions__hint">Add as many rows as you need, then Save. Up to 30. Tick Remove to drop a row.</p>
+        <p class="d-help" data-formset-max-note hidden>Maximum 30 specifications reached.</p>
+      </div>
     </div>
-    <p class="d-help">Save this section to add another blank row.</p>
   </section>
 
   {% elif editor_section == "media" %}

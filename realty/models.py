@@ -2499,9 +2499,9 @@ class SiteSetting(TimeStamped):
         blank=True,
         help_text="Digits only with country code, e.g. 9198XXXXXXXX. Leave blank to hide WhatsApp CTAs.",
     )
-    maps_embed_url = models.URLField(
+    maps_embed_url = models.TextField(
         blank=True,
-        help_text="Optional Google Maps embed URL. Leave blank to show the empty-state map panel.",
+        help_text="Paste a Google Maps iframe (Share → Embed a map) or the https embed URL. Leave blank to show the empty map panel.",
     )
     instagram_url = models.URLField(blank=True, help_text="Leave blank to hide the icon.")
     youtube_url = models.URLField(blank=True, help_text="Leave blank to hide the icon.")
@@ -2712,6 +2712,19 @@ class SiteSetting(TimeStamped):
     class Meta:
         verbose_name = "Site setting"
         verbose_name_plural = "Site settings"
+
+    def clean(self):
+        super().clean()
+        raw = (self.maps_embed_url or "").strip()
+        if not raw:
+            self.maps_embed_url = ""
+            return
+        try:
+            self.maps_embed_url = normalize_maps_embed_url(raw)
+        except ValueError as exc:
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({"maps_embed_url": str(exc)}) from exc
 
     def save(self, *args, **kwargs):
         self.pk = 1
@@ -3033,10 +3046,16 @@ class CompanyPage(TimeStamped):
     who_video_url = models.URLField(blank=True)
     about_hero_image = models.ImageField(upload_to="company/", blank=True)
     about_hero_title = models.CharField(max_length=120, blank=True, default="About HouseThat")
-    about_hero_subtitle = models.CharField(
-        max_length=280,
+    about_hero_keywords = models.TextField(
+        blank=True,
+        help_text="Highlight keywords under the About banner headline. One keyword per line.",
+    )
+    about_intro_heading = models.CharField(max_length=120, blank=True, default="About Us")
+    about_intro_image = models.ImageField(upload_to="company/", blank=True)
+    about_hero_subtitle = models.TextField(
         blank=True,
         default="Building a more informed, transparent and trusted real estate ecosystem for India.",
+        help_text="About copy on the left, above Who We Are. No character limit. A blank line starts a new paragraph.",
     )
     who_heading = models.CharField(max_length=80, blank=True, default="Who We Are")
     who_video_label = models.CharField(max_length=80, blank=True, default="Watch Our Story")
@@ -3145,6 +3164,11 @@ class CompanyPage(TimeStamped):
 
     def __str__(self):
         return "About, contact and legal pages"
+
+    @property
+    def about_keyword_list(self):
+        raw = (self.about_hero_keywords or "").replace(",", "\n")
+        return [part.strip() for part in raw.splitlines() if part.strip()]
 
 
 class CompanyMilestone(TimeStamped):
@@ -3304,7 +3328,7 @@ class SiteSection(TimeStamped):
     key = models.SlugField(max_length=40, unique=True, choices=KEYS)
     eyebrow = models.CharField(max_length=120, blank=True)
     title = models.CharField(max_length=160, blank=True)
-    body = models.CharField(max_length=320, blank=True)
+    body = models.CharField(max_length=500, blank=True)
     link_label = models.CharField(
         max_length=80,
         blank=True,

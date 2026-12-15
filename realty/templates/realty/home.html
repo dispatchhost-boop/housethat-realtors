@@ -396,7 +396,7 @@
       {% else %}
         <div class="map-empty">
           <span aria-hidden="true">⌖</span>
-          <p>Add a map embed in Site Settings to show this panel live.</p>
+          <p>Paste a Google Maps iframe under Website pages → Home → Map and calculators.</p>
         </div>
       {% endif %}
       {% if amenities %}
@@ -508,7 +508,7 @@
       <div>
         <p class="eyebrow">{{ site_sections.home_catalog.eyebrow|default:"Keep exploring" }}</p>
         <h2 class="section-title">{{ site_sections.home_catalog.title|default:"Browse the Catalog" }}</h2>
-        <p>{% if catalog_total %}{{ catalog_total }} published project{{ catalog_total|pluralize }}. {{ site_sections.home_catalog.body|default:"Four at a time — scroll or wait for auto-scroll, then tap More for the next set." }}{% else %}{{ site_sections.home_catalog.body|default:"Published projects appear here once they are live in the Catalog." }}{% endif %}</p>
+        <p>{{ site_sections.home_catalog.body|default:"Published projects appear here once they are live in the Catalog." }}</p>
       </div>
       <a class="text-link" href="{% url 'listing' %}">{{ site_sections.home_catalog.link_label|default:"Filter all properties ↗" }}</a>
     </div>

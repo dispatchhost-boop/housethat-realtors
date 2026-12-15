@@ -9,7 +9,7 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
-  <link rel="stylesheet" href="{% static 'realty/css/company.css' %}?v=20261210e">
+  <link rel="stylesheet" href="{% static 'realty/css/company.css' %}?v=20261214align">
 {% endblock %}
 {% block footer %}{% include "realty/partials/site_footer.html" %}{% endblock %}
 
@@ -25,7 +25,13 @@
     <div class="co-wrap co-hero__copy">
       <nav class="co-crumbs" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a> <span>›</span> <span aria-current="page">About Us</span></nav>
       <h1>{{ page.about_hero_title|default:"About HouseThat" }}</h1>
-      <p>{{ page.about_hero_subtitle|default:"Building a more informed, transparent and trusted real estate ecosystem for India." }}</p>
+      {% if page.about_keyword_list %}
+      <ul class="co-hero__keywords">
+        {% for word in page.about_keyword_list %}
+        <li>{{ word }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
     </div>
   </section>
 
@@ -39,7 +45,28 @@
     {% endfor %}
   </section>
 
-  <section class="co-wrap co-who" aria-labelledby="co-who-title">
+  <section class="co-wrap co-about" data-clamp aria-labelledby="co-about-title">
+    <div class="co-about__copy">
+      <h2 id="co-about-title">{{ page.about_intro_heading|default:"About Us" }}</h2>
+      <div class="co-about__body" data-clamp-body>
+        {% if page.about_hero_subtitle %}
+          {{ page.about_hero_subtitle|linebreaks }}
+        {% else %}
+          <p>Building a more informed, transparent and trusted real estate ecosystem for India.</p>
+        {% endif %}
+      </div>
+      <button type="button" class="co-readmore" data-clamp-more hidden aria-expanded="false">Read more</button>
+    </div>
+    <div class="co-about__media">
+      {% if page.about_intro_image %}
+        <img src="{{ page.about_intro_image.url }}" alt="" width="720" height="480">
+      {% else %}
+        <img src="{% static 'realty/img/cta-family-terrace.webp' %}" alt="" width="720" height="480">
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="co-wrap co-who" data-clamp aria-labelledby="co-who-title">
     <div class="co-who__media">
       {% if page.who_image %}
         <img src="{{ page.who_image.url }}" alt="HouseThat workspace" width="720" height="480">
@@ -53,8 +80,10 @@
     </div>
     <div class="co-who__copy">
       <h2 id="co-who-title">{{ page.who_heading|default:"Who We Are" }}</h2>
-      <p>{{ who_body }}</p>
-      <ul class="co-features">
+      <div class="co-who__story" data-clamp-body><p>{{ who_body }}</p></div>
+      <button type="button" class="co-readmore" data-clamp-more hidden aria-expanded="false">Read more</button>
+    </div>
+    <ul class="co-features">
         {% for item in features %}
         <li>
           {% if item.image %}
@@ -68,21 +97,8 @@
           </div>
         </li>
         {% endfor %}
-      </ul>
-    </div>
+    </ul>
   </section>
-
-  {% if stats %}
-  <section class="co-wrap co-stats" aria-label="Company statistics">
-    {% for card in stats %}
-    <article>
-      <span class="co-ico" aria-hidden="true">{% include "realty/partials/co_icon.html" with name=card.icon %}</span>
-      <p class="co-stat__n">{{ card.value }}</p>
-      <p>{{ card.label }}</p>
-    </article>
-    {% endfor %}
-  </section>
-  {% endif %}
 
   {% if milestones %}
   <section class="co-journey" aria-labelledby="co-journey-title">
@@ -123,4 +139,63 @@
   </section>
   {% endif %}
 </article>
+{% endblock %}
+{% block extra_js %}
+<script>
+  (function () {
+    function bind(section) {
+      var body = section.querySelector("[data-clamp-body]");
+      var media = section.querySelector(".co-about__media, .co-who__media");
+      var button = section.querySelector("[data-clamp-more]");
+      if (!body || !media || !button) return;
+
+      function limit() {
+        var heading = section.querySelector("h2");
+        var headingHeight = heading ? heading.offsetHeight + 14 : 0;
+        return Math.max(96, media.offsetHeight - headingHeight - 52);
+      }
+
+      function fit() {
+        if (section.classList.contains("is-open")) {
+          body.style.maxHeight = "none";
+          body.classList.remove("is-clamped");
+          button.hidden = false;
+          button.setAttribute("aria-expanded", "true");
+          button.textContent = "Read less";
+          return;
+        }
+        body.style.maxHeight = "none";
+        var full = body.scrollHeight;
+        var height = limit();
+        if (full <= height + 12) {
+          button.hidden = true;
+          button.setAttribute("aria-expanded", "false");
+          body.classList.remove("is-clamped");
+          body.style.maxHeight = "none";
+          return;
+        }
+        body.style.maxHeight = height + "px";
+        body.classList.add("is-clamped");
+        button.hidden = false;
+        button.setAttribute("aria-expanded", "false");
+        button.textContent = "Read more";
+      }
+
+      button.addEventListener("click", function () {
+        var opening = !section.classList.contains("is-open");
+        section.classList.toggle("is-open", opening);
+        fit();
+        if (!opening) section.scrollIntoView({ block: "nearest" });
+      });
+
+      var image = media.querySelector("img");
+      if (image && !image.complete) image.addEventListener("load", fit);
+      window.addEventListener("resize", fit);
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(media);
+      fit();
+    }
+
+    document.querySelectorAll("[data-clamp]").forEach(bind);
+  })();
+</script>
 {% endblock %}

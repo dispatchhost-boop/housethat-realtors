@@ -39,10 +39,10 @@
   {% include "realty/partials/critical_insights_css.html" %}
   {# mobile.css is tiny and locks LCP geometry — keep blocking to avoid CLS flicker #}
   <link rel="stylesheet" href="{% static 'realty/css/mobile.css' %}?v=20261210e">
-  <link rel="preload" as="style" href="{% static 'realty/css/site.css' %}?v=20261210i" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" href="{% static 'realty/css/site.css' %}?v=20261214metrics" onload="this.onload=null;this.rel='stylesheet'">
   <link rel="preload" as="style" href="{% static 'realty/css/insights.css' %}?v=20261210d" onload="this.onload=null;this.rel='stylesheet'">
   <noscript>
-    <link rel="stylesheet" href="{% static 'realty/css/site.css' %}?v=20261210i">
+    <link rel="stylesheet" href="{% static 'realty/css/site.css' %}?v=20261214metrics">
     <link rel="stylesheet" href="{% static 'realty/css/insights.css' %}?v=20261210d">
   </noscript>
   {% if json_ld %}<script type="application/ld+json">{{ json_ld|safe }}</script>{% endif %}

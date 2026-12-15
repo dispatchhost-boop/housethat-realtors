@@ -666,7 +666,7 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
             "og_description": forms.Textarea(attrs={"rows": 3, "maxlength": 300, "data-count": "160", "placeholder": "Blank = meta description"}),
             "twitter_title": forms.TextInput(attrs={"maxlength": 170, "data-count": "60", "placeholder": "Blank = Open Graph / SEO title"}),
             "twitter_description": forms.Textarea(attrs={
-                "rows": 3, "maxlength": 300, "data-count": "160",
+                "rows": 3, "maxlength": 250, "data-count": "250",
                 "placeholder": "Blank = Open Graph / meta description",
             }),
             "canonical_url": forms.URLInput(attrs={"placeholder": "https://"}),
@@ -720,7 +720,7 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
             ("seo_excerpt", "Auto from meta description. Max 60 words — short summary for feeds/snippets."),
             ("twitter_card", "Card layout on X/Twitter. Default = summary large image."),
             ("twitter_title", "Blank falls back to Open Graph title, then SEO title."),
-            ("twitter_description", "Blank falls back to Open Graph description, then meta description."),
+            ("twitter_description", "Blank falls back to Open Graph description, then meta description. Max 250 characters."),
             ("twitter_image", "Blank falls back to OG image, then cover photo."),
             ("meta_author", "Auto = company name from Site settings."),
             ("meta_publisher", "Auto = company name from Site settings."),
@@ -758,6 +758,14 @@ class ProjectForm(LimitFieldsMixin, StyledMixin, ImageValidationMixin, SlugMixin
             self.fields["og_image"].help_text = "Blank falls back to the cover / gallery image. JPG, PNG or WebP up to 5 MB."
         if "twitter_card" in self.fields:
             self.fields["twitter_card"].help_text = "Automatic default is Summary large image."
+        if "twitter_description" in self.fields:
+            tw = self.fields["twitter_description"]
+            tw.max_length = 250
+            tw.widget.attrs["maxlength"] = "250"
+            tw.widget.attrs["data-count"] = "250"
+            for validator in tw.validators:
+                if getattr(validator, "code", None) == "max_length":
+                    validator.limit_value = 250
         if "schema_type" in self.fields:
             self.fields["schema_type"].required = False
             self.fields["schema_type"].help_text = "Used when automatic schema is off."
@@ -1986,9 +1994,14 @@ class SiteSettingForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
             ["ai_crawler_rules", "llms_extra"],
         ),
         (
-            "7. Map embed and social icons",
-            "Map on Home #tools. Icons in the footer. Empty URL hides the icon.",
-            ["maps_embed_url", "instagram_url", "youtube_url", "facebook_url", "linkedin_url", "x_url"],
+            "Map on the left panel",
+            "Home → Connectivity and Maps. Paste the iframe from Google Maps → Share → Embed a map.",
+            ["maps_embed_url"],
+        ),
+        (
+            "7. Social icons",
+            "Icons in the footer. Empty URL hides the icon.",
+            ["instagram_url", "youtube_url", "facebook_url", "linkedin_url", "x_url"],
         ),
     )
 
@@ -2046,7 +2059,7 @@ class SiteSettingForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
             "robots_extra": "Extra robots.txt rules",
             "ai_crawler_rules": "AI crawler rules",
             "llms_extra": "Extra llms.txt notes",
-            "maps_embed_url": "Google Maps embed URL",
+            "maps_embed_url": "Google Maps iframe",
         }
         widgets = {
             "hero_subtitle": forms.Textarea(attrs={"rows": 3}),
@@ -2062,6 +2075,10 @@ class SiteSettingForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
             "robots_extra": forms.Textarea(attrs={"rows": 3, "placeholder": "Crawl-delay: 10"}),
             "ai_crawler_rules": forms.Textarea(attrs={"rows": 8}),
             "llms_extra": forms.Textarea(attrs={"rows": 3}),
+            "maps_embed_url": forms.Textarea(attrs={
+                "rows": 5,
+                "placeholder": '<iframe src="https://www.google.com/maps/embed?pb=..." width="600" height="450"></iframe>',
+            }),
         }
 
     def __init__(self, *args, only_fields=None, **kwargs):
@@ -2075,7 +2092,10 @@ class SiteSettingForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
         if "hero_image" in self.fields:
             self.fields["hero_image"].help_text = "Click Upload/Replace photo, then Save. Leave empty to keep the current photo."
         if "maps_embed_url" in self.fields:
-            self.fields["maps_embed_url"].help_text = "Paste a Google Maps embed URL. Leave blank to hide the map panel."
+            self.fields["maps_embed_url"].help_text = (
+                "Paste the full iframe, or only the https://www.google.com/maps/embed?… link. "
+                "Leave blank to keep the empty panel on the left."
+            )
         if "metrics_disclaimer" in self.fields:
             self.fields["metrics_disclaimer"].help_text = "Shown under published numbers. Do not invent figures."
         if "robots_extra" in self.fields:
@@ -2084,6 +2104,15 @@ class SiteSettingForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
 
     def clean_hero_image(self):
         return self._clean_image("hero_image")
+
+    def clean_maps_embed_url(self):
+        from realty.models import normalize_maps_embed_url
+
+        raw = self.cleaned_data.get("maps_embed_url") or ""
+        try:
+            return normalize_maps_embed_url(raw)
+        except ValueError as exc:
+            raise forms.ValidationError(str(exc)) from exc
 
 
 class ListingPageChromeForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, forms.ModelForm):
@@ -2333,7 +2362,7 @@ class SiteSectionForm(StyledMixin, ImageValidationMixin, forms.ModelForm):
             "is_enabled": "Untick to hide the block without deleting its copy.",
             "link_label": "Optional CTA text for this block (leave blank if unused).",
         }
-        widgets = {"body": forms.Textarea(attrs={"rows": 2})}
+        widgets = {"body": forms.Textarea(attrs={"rows": 5, "maxlength": 500})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -2349,6 +2378,14 @@ class SiteSectionForm(StyledMixin, ImageValidationMixin, forms.ModelForm):
         # Project-section manager focuses on enable/order; keep copy fields available.
         if self.instance and self.instance.key in {"home_featured", "home_launches", "home_catalog"}:
             self.fields["display_order"].widget.attrs.update({"min": "0", "step": "1"})
+        if self.instance and self.instance.key == "home_catalog":
+            self.fields["eyebrow"].help_text = "Small line above the heading on Home → Browse the catalog."
+            self.fields["title"].help_text = "Heading on the homepage catalog block."
+            self.fields["body"].help_text = (
+                "Full paragraph under the heading, including any project-count sentence. "
+                "The website shows this text exactly as you type it."
+            )
+            self.fields["body"].widget.attrs["rows"] = 8
         self.style()
 
     def placement(self):
@@ -2386,7 +2423,13 @@ class ContactSiteForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, forms.Mod
             "email": "Email",
             "address": "Office address",
             "whatsapp_number": "WhatsApp number",
-            "maps_embed_url": "Google Maps embed URL",
+            "maps_embed_url": "Google Maps iframe",
+        }
+        widgets = {
+            "maps_embed_url": forms.Textarea(attrs={
+                "rows": 5,
+                "placeholder": '<iframe src="https://www.google.com/maps/embed?pb=..." width="600" height="450"></iframe>',
+            }),
         }
 
     def __init__(self, *args, only_fields=None, **kwargs):
@@ -2399,13 +2442,23 @@ class ContactSiteForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, forms.Mod
             )
         if "maps_embed_url" in self.fields:
             self.fields["maps_embed_url"].help_text = (
-                "Contact page map. Latitude/longitude below are used if this is empty."
+                "Paste a Google Maps iframe. Used on Contact, and on the homepage left map if set. "
+                "Latitude/longitude are used on Contact only when this is empty."
             )
         self.style()
 
     def clean_whatsapp_number(self):
         value = (self.cleaned_data.get("whatsapp_number") or "").strip()
         return "".join(ch for ch in value if ch.isdigit())
+
+    def clean_maps_embed_url(self):
+        from realty.models import normalize_maps_embed_url
+
+        raw = self.cleaned_data.get("maps_embed_url") or ""
+        try:
+            return normalize_maps_embed_url(raw)
+        except ValueError as exc:
+            raise forms.ValidationError(str(exc)) from exc
 
 
 class ContactPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageValidationMixin, forms.ModelForm):
@@ -2464,14 +2517,19 @@ class ContactPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
 
 class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageValidationMixin, forms.ModelForm):
     image_fields = (
-        "about_hero_image", "who_image",
+        "about_hero_image", "about_intro_image", "who_image",
         "feature_1_image", "feature_2_image", "feature_3_image", "feature_4_image",
     )
     field_group_defs = (
         (
             "About banner — /about-us/ top",
-            "Photo, headline and intro on the About page.",
-            ["about_hero_image", "about_hero_title", "about_hero_subtitle"],
+            "Photo, headline and highlight keywords on the About banner.",
+            ["about_hero_image", "about_hero_title", "about_hero_keywords"],
+        ),
+        (
+            "About copy — above Who We Are",
+            "Text on the left, photo on the right. This sits above the Who We Are block.",
+            ["about_intro_heading", "about_hero_subtitle", "about_intro_image"],
         ),
         (
             "Mission, vision, values, commitment",
@@ -2543,7 +2601,8 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
     class Meta:
         model = CompanyPage
         fields = [
-            "about_hero_image", "about_hero_title", "about_hero_subtitle",
+            "about_hero_image", "about_hero_title", "about_hero_keywords",
+            "about_intro_heading", "about_hero_subtitle", "about_intro_image",
             "mission", "vision", "values_text", "commitment",
             "who_heading", "who_video_label", "who_we_are", "who_image", "who_video_url",
             "journey_heading", "journey_lead", "team_heading", "team_lead",
@@ -2567,7 +2626,10 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
         labels = {
             "about_hero_image": "About banner image",
             "about_hero_title": "About headline",
-            "about_hero_subtitle": "About intro",
+            "about_hero_keywords": "Highlight keywords",
+            "about_intro_heading": "About heading",
+            "about_hero_subtitle": "About text",
+            "about_intro_image": "About image",
             "mission": "Our Mission",
             "vision": "Our Vision",
             "values_text": "Our Values",
@@ -2628,7 +2690,8 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
             "disclaimer_seo_description": "Disclaimer SEO description",
         }
         widgets = {
-            "about_hero_subtitle": forms.Textarea(attrs={"rows": 3}),
+            "about_hero_keywords": forms.Textarea(attrs={"rows": 4, "placeholder": "Trusted advisory\nDelhi NCR\n30+ years"}),
+            "about_hero_subtitle": forms.Textarea(attrs={"rows": 8}),
             "who_we_are": forms.Textarea(attrs={"rows": 5}),
             "terms_body": forms.Textarea(attrs={"rows": 10}),
             "privacy_body": forms.Textarea(attrs={"rows": 10}),
@@ -2649,6 +2712,16 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
         super().__init__(*args, only_fields=only_fields, **kwargs)
         for field in self.fields.values():
             field.required = False
+        if "about_hero_keywords" in self.fields:
+            self.fields["about_hero_keywords"].help_text = (
+                "Shown under the banner headline. One keyword per line. These are the highlighted words on the banner."
+            )
+        if "about_hero_subtitle" in self.fields:
+            self.fields["about_hero_subtitle"].help_text = (
+                "Shown on the left, above Who We Are. No character limit. Press Enter twice for a new paragraph."
+            )
+        if "about_intro_image" in self.fields:
+            self.fields["about_intro_image"].help_text = "Shown on the right of the About text, above Who We Are."
         if "who_image" in self.fields:
             self.fields["who_image"].help_text = "Shown on About and on the homepage Why HouseThat section."
         if "feature_1_title" in self.fields:
@@ -2660,6 +2733,9 @@ class CompanyPageForm(LimitFieldsMixin, FieldGroupsMixin, StyledMixin, ImageVali
 
     def clean_about_hero_image(self):
         return self._clean_image("about_hero_image")
+
+    def clean_about_intro_image(self):
+        return self._clean_image("about_intro_image")
 
     def clean_feature_1_image(self):
         return self._clean_image("feature_1_image")

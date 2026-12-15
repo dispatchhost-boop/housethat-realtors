@@ -375,6 +375,7 @@
   .co-form__row,
   .co-faq__grid,
   .co-tl,
+  .co-about,
   .co-who,
   .co-form-grid,
   .co-legal { grid-template-columns: minmax(0, 1fr) !important; }

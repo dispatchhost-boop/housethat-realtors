@@ -17,6 +17,7 @@ DEFAULT_IMAGE_SLOTS = {
     "brochure": ("Brochure PDF", "Download on public page"),
     "master_plan": ("Master Plan", "Property page → #master-plan"),
     "about_hero_image": ("About · Banner", "/about-us/ top banner"),
+    "about_intro_image": ("About · Intro photo", "/about-us/ above Who We Are, right side"),
     "who_image": ("About · Who we are", "/about-us/ + home Why HouseThat"),
     "feature_1_image": ("About · Feature 1", "/about-us/ feature cards"),
     "feature_2_image": ("About · Feature 2", "/about-us/ feature cards"),
@@ -71,6 +72,7 @@ FORM_IMAGE_SLOTS = {
     },
     "CompanyPageForm": {
         "about_hero_image": ("About · Banner", "/about-us/ top"),
+        "about_intro_image": ("About · Intro photo", "/about-us/ above Who We Are, right"),
         "who_image": ("About · Who we are", "/about-us/ + home"),
         "feature_1_image": ("About · Feature 1", "/about-us/ features"),
         "feature_2_image": ("About · Feature 2", "/about-us/ features"),

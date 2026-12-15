@@ -1445,6 +1445,19 @@ def website_content(request):
     elif kind == "team":
         formsets = [{"title": "Leadership team", "hint": "Only published people appear. Photo is optional.", "formset": TeamFormSet(request.POST or None, request.FILES or None, instance=company, prefix="team")}]
 
+    settings_fields = part.get("settings_fields") or []
+    if settings_fields:
+        extra_forms.append({
+            "title": part.get("settings_title") or "Site settings",
+            "form": SiteSettingForm(
+                request.POST or None,
+                request.FILES or None,
+                instance=settings,
+                only_fields=settings_fields,
+                prefix="sitesettings",
+            ),
+        })
+
     company_fields = part.get("company_fields") or []
     if company_fields:
         extra_forms.append({

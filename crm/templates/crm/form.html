@@ -65,18 +65,18 @@
     <span class="d-help" data-picker-search-status>Type to highlight matching parts below.</span>
   </label>
   <ol class="d-picker__az" data-picker-az>
-    {% for item in website_picker.parts %}
-      <li>
+    {% for item in website_picker.search_parts %}
+      <li{% if item.other_page %} class="is-other-page"{% endif %}>
         <a
           href="{{ item.href }}"
           data-picker-part
           data-search="{{ item.search_text|escape }}"
           {% if item.active %} class="is-on" aria-current="page"{% endif %}
-        >{{ item.label }}</a>
+        ><span class="d-picker__label">{{ item.label }}</span></a>
       </li>
     {% endfor %}
   </ol>
-  <p class="d-help" style="margin:12px 0 0">Change text or photo below, then Save. Only this part is updated.</p>
+  <p class="d-picker__guide">Open a highlighted tab to edit that part. The arrow opens it. The dark tab is the one you are in — change the form below, then Save.</p>
 </div>
 {% elif page_tabs %}
 <nav class="d-tabs" aria-label="Website pages" style="padding-left:0;margin-bottom:var(--s4)">
@@ -187,25 +187,118 @@
     var root = document.querySelector(".d-picker");
     var input = document.querySelector("[data-picker-search]");
     var status = document.querySelector("[data-picker-search-status]");
+    var list = document.querySelector("[data-picker-az]");
     var links = Array.prototype.slice.call(document.querySelectorAll("[data-picker-part]"));
     var partSelect = document.querySelector("[data-picker-parts]");
     var pageSelect = document.querySelector("[data-picker-pages]");
-    if (!root || !input || !links.length) return;
+    var form = document.querySelector("form.d-card");
+    if (!root || !input || !links.length || !list) return;
+
+    links.forEach(function (link) {
+      var label = link.querySelector(".d-picker__label");
+      link.dataset.label = label ? label.textContent : link.textContent;
+    });
+    Array.prototype.forEach.call(list.children, function (item, index) {
+      item.dataset.order = String(index);
+    });
+
+    function normalize(value) {
+      return String(value || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
 
     function tokens(query) {
-      return String(query || "")
-        .toLowerCase()
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
+      return normalize(query).split(" ").filter(function (token) {
+        return token && !/^\d+$/.test(token);
+      });
+    }
+
+    function phraseHit(text, queryTokens, size) {
+      if (queryTokens.length < size) {
+        return queryTokens.every(function (token) { return text.indexOf(token) !== -1; });
+      }
+      var index = 0;
+      while (index <= queryTokens.length - size) {
+        if (text.indexOf(queryTokens.slice(index, index + size).join(" ")) !== -1) return true;
+        index += 1;
+      }
+      return false;
     }
 
     function matches(haystack, queryTokens) {
       if (!queryTokens.length) return true;
-      var text = String(haystack || "").toLowerCase();
-      return queryTokens.every(function (token) {
-        return text.indexOf(token) !== -1;
+      var text = normalize(haystack);
+      if (!text) return false;
+      var hits = queryTokens.filter(function (token) { return text.indexOf(token) !== -1; });
+      if (queryTokens.length <= 5) return hits.length === queryTokens.length;
+      return hits.length >= Math.ceil(queryTokens.length * 0.6) && phraseHit(text, queryTokens, 5);
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, function (ch) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
       });
+    }
+
+    function marked(text, queryTokens) {
+      var source = String(text || "");
+      if (!queryTokens.length) return escapeHtml(source);
+      var lower = source.toLowerCase();
+      var ranges = [];
+      queryTokens.forEach(function (token) {
+        var from = 0;
+        while (from < lower.length) {
+          var at = lower.indexOf(token, from);
+          if (at < 0) break;
+          ranges.push([at, at + token.length]);
+          from = at + token.length;
+        }
+      });
+      if (!ranges.length) return escapeHtml(source);
+      ranges.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
+      var merged = [];
+      ranges.forEach(function (range) {
+        var last = merged[merged.length - 1];
+        if (!last || range[0] > last[1]) merged.push([range[0], range[1]]);
+        else last[1] = Math.max(last[1], range[1]);
+      });
+      var html = "";
+      var cursor = 0;
+      merged.forEach(function (range) {
+        html += escapeHtml(source.slice(cursor, range[0]));
+        html += "<mark>" + escapeHtml(source.slice(range[0], range[1])) + "</mark>";
+        cursor = range[1];
+      });
+      return html + escapeHtml(source.slice(cursor));
+    }
+
+    function excerpt(haystack, queryTokens) {
+      var text = String(haystack || "").replace(/\s+/g, " ").trim();
+      var lower = text.toLowerCase();
+      var at = -1;
+      queryTokens.forEach(function (token) {
+        var found = lower.indexOf(token);
+        if (found >= 0 && (at < 0 || found < at)) at = found;
+      });
+      if (at < 0) return "";
+      var start = Math.max(0, at - 30);
+      var end = Math.min(text.length, at + 140);
+      return (start ? "…" : "") + text.slice(start, end).trim() + (end < text.length ? "…" : "");
+    }
+
+    function fieldHaystack(field) {
+      var bits = [];
+      field.querySelectorAll(".d-label, .d-help, .d-card__title").forEach(function (node) {
+        bits.push(node.textContent || "");
+      });
+      field.querySelectorAll("input, textarea, select").forEach(function (control) {
+        if (control.type === "hidden" || control.type === "checkbox" || control.type === "file" || control.type === "search") return;
+        bits.push(control.value || "");
+      });
+      return bits.join(" ");
     }
 
     function applySearch() {
@@ -217,22 +310,39 @@
       root.classList.toggle("is-filtering", filtering);
 
       links.forEach(function (link) {
-        var hit = matches(link.getAttribute("data-search") || link.textContent, queryTokens);
+        var label = link.dataset.label || link.textContent;
+        var hit = matches(link.getAttribute("data-search") || label, queryTokens);
         var item = link.closest("li");
         link.classList.toggle("is-match", filtering && hit);
         link.classList.toggle("is-dim", filtering && !hit);
-        if (item) item.classList.toggle("is-hidden", filtering && !hit);
+        var quote = filtering && hit ? excerpt(link.getAttribute("data-search") || "", queryTokens) : "";
+        link.innerHTML =
+          '<span class="d-picker__label">' + (filtering && hit ? marked(label, queryTokens) : escapeHtml(label)) + "</span>" +
+          (quote ? '<span class="d-picker__excerpt">' + escapeHtml(quote) + "</span>" : "");
+        if (item) {
+          var otherPage = item.classList.contains("is-other-page");
+          item.classList.toggle("is-hidden", filtering ? !hit : otherPage);
+        }
         if (hit) {
           hitCount += 1;
           if (!firstMatch) firstMatch = link;
         }
       });
 
+      Array.prototype.slice.call(list.children)
+        .sort(function (a, b) {
+          var aHit = filtering && !a.classList.contains("is-hidden") ? 0 : 1;
+          var bHit = filtering && !b.classList.contains("is-hidden") ? 0 : 1;
+          if (aHit !== bHit) return aHit - bHit;
+          return Number(a.dataset.order) - Number(b.dataset.order);
+        })
+        .forEach(function (item) { list.appendChild(item); });
+
       if (partSelect) {
         Array.prototype.forEach.call(partSelect.options, function (option) {
           var hit = matches(option.getAttribute("data-search") || option.textContent, queryTokens);
-          option.hidden = filtering && !hit;
-          option.disabled = filtering && !hit;
+          option.hidden = filtering && !hit && !option.selected;
+          option.disabled = false;
         });
       }
 
@@ -240,29 +350,51 @@
       if (pageSelect) {
         Array.prototype.forEach.call(pageSelect.options, function (option) {
           var hit = matches(option.getAttribute("data-search") || option.textContent, queryTokens);
-          option.hidden = filtering && !hit;
-          option.disabled = filtering && !hit;
+          option.hidden = filtering && !hit && !option.selected;
+          option.disabled = false;
           if (hit) pageHits += 1;
         });
       }
 
+      document.querySelectorAll(".is-search-hit").forEach(function (node) {
+        node.classList.remove("is-search-hit");
+      });
+      if (filtering && form) {
+        form.querySelectorAll(".d-field").forEach(function (field) {
+          if (matches(fieldHaystack(field), queryTokens)) field.classList.add("is-search-hit");
+        });
+        form.querySelectorAll(".d-section-card").forEach(function (card) {
+          if (card.querySelector(".d-field.is-search-hit")) return;
+          var title = card.querySelector(".d-card__title, .d-section-card__where");
+          if (title && matches(title.textContent, queryTokens)) card.classList.add("is-search-hit");
+        });
+      }
+      var contentHit = filtering && form
+        ? form.querySelector(".d-field.is-search-hit, .d-section-card.is-search-hit")
+        : null;
+
       if (!status) return;
       if (!filtering) {
+        applySearch.lastTarget = null;
         status.textContent = "Type to highlight matching parts below (also filters the page list).";
         return;
       }
-      if (!hitCount && !pageHits) {
-        status.textContent = "No matching part or page for “" + input.value.trim() + "”.";
+      if (!hitCount && !pageHits && !contentHit) {
+        status.textContent = "No matching part for that text.";
         return;
       }
       status.textContent =
-        hitCount + " matching part" + (hitCount === 1 ? "" : "s") +
-        (pageHits ? " · " + pageHits + " page" + (pageHits === 1 ? "" : "s") + " in A–Z list" : "") +
-        " highlighted.";
-      if (firstMatch) {
-        firstMatch.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        (hitCount ? hitCount + " matching part" + (hitCount === 1 ? "" : "s") + " at the top" : "No part name match") +
+        (contentHit ? " · matching text on this page is highlighted" : "") +
+        (pageHits ? " · " + pageHits + " page" + (pageHits === 1 ? "" : "s") : "") +
+        ".";
+      var target = contentHit || firstMatch;
+      if (target && target !== applySearch.lastTarget) {
+        applySearch.lastTarget = target;
+        target.scrollIntoView({ block: "start", behavior: "smooth" });
       }
     }
+    applySearch.lastTarget = null;
 
     input.addEventListener("input", applySearch);
     input.addEventListener("search", applySearch);
