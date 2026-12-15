@@ -1265,8 +1265,8 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
         ),
         (
             "Map and contact",
-            "Pin, phone and Google profile links.",
-            ["latitude", "longitude", "business_phone", "google_maps_url", "google_business_url"],
+            "Paste a Google Maps iframe. Save reads the pin from it. Phone and the Business Profile stay as typed.",
+            ["maps_embed_url", "business_phone", "google_business_url"],
         ),
         (
             "Coverage and media",
@@ -1313,7 +1313,7 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             "name", "country", "state", "city", "area", "address", "postal_code", "slug",
             "eyebrow", "hero_title", "summary", "about", "highlights", "reasons",
             "infrastructure", "landmarks", "video_url", "image",
-            "latitude", "longitude", "business_phone", "google_maps_url", "google_business_url",
+            "maps_embed_url", "business_phone", "google_business_url",
             "service_areas", "opening_hours", "seo_title", "seo_description", "canonical_url",
             "schema_auto", "schema_type", "display_order", "is_featured",
             "show_overview", "show_advantages", "show_connectivity", "show_infrastructure",
@@ -1326,7 +1326,7 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             "address": "Complete Address",
             "postal_code": "Postal Code",
             "business_phone": "Business Phone",
-            "google_maps_url": "Google Maps URL",
+            "maps_embed_url": "Google Maps iframe",
             "google_business_url": "Google Business Profile URL",
             "service_areas": "Service Areas",
             "image": "Hero / cover image",
@@ -1375,6 +1375,10 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             "service_areas": forms.SelectMultiple(attrs={"size": 6}),
             "address": forms.TextInput(attrs={"placeholder": "Plot / street / landmark"}),
             "opening_hours": forms.TextInput(attrs={"placeholder": "Mo-Sa 10:00-19:00"}),
+            "maps_embed_url": forms.Textarea(attrs={
+                "rows": 4,
+                "placeholder": '<iframe src="https://www.google.com/maps/embed?pb=..." ...></iframe>',
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -1404,20 +1408,25 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
         if "display_order" in self.fields:
             self.fields["display_order"].help_text = "Lower numbers appear earlier among featured locations."
             self.fields["display_order"].widget.attrs.update({"min": "0", "step": "1"})
-        lat, lon = self.fields.get("latitude"), self.fields.get("longitude")
-        if lat and lon:
-            self.fields["latitude"].help_text = "Manual map pin latitude."
-            self.fields["longitude"].help_text = "Manual map pin longitude."
+        if "maps_embed_url" in self.fields:
+            self.fields["maps_embed_url"].required = False
+            self.fields["maps_embed_url"].help_text = (
+                "Google Maps → Share → Embed a map → paste the iframe (or the embed URL). "
+                "This is the only map input. The pin is read from the iframe when you save."
+            )
         self.style()
+
+    def clean_maps_embed_url(self):
+        from realty.models import normalize_maps_embed_url
+
+        raw = self.cleaned_data.get("maps_embed_url") or ""
+        try:
+            return normalize_maps_embed_url(raw)
+        except ValueError as exc:
+            raise forms.ValidationError(str(exc)) from exc
 
     def clean(self):
         cleaned = super().clean()
-        lat, lon = cleaned.get("latitude"), cleaned.get("longitude")
-        if (lat is None) ^ (lon is None):
-            self.add_error(
-                "longitude" if lon is None else "latitude",
-                "Enter both latitude and longitude, or neither.",
-            )
         if cleaned.get("schema_auto"):
             cleaned["schema_type"] = ""
         order = (cleaned.get("sections_order") or "").strip()

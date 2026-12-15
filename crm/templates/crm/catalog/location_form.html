@@ -54,11 +54,18 @@
 
   <div class="pe-seo-panel">
     <h3 class="pe-seo-panel__title">Map &amp; Contact</h3>
+    <p class="d-help" style="margin:0 0 12px">Paste the Google Maps iframe. Save reads the pin from it. No separate latitude or longitude.</p>
+    <div class="pe-fields pe-fields--one">
+      {% include "crm/partials/field.html" with field=form.maps_embed_url wide=True %}
+    </div>
+    {% if object.google_maps_embed_url %}
+      <div class="pe-map-preview">
+        <iframe src="{{ object.google_maps_embed_url }}" title="Map preview" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    {% endif %}
+    <a class="btn btn-sm btn-ghost pe-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener" data-map-link>{% icon "pin" 14 %} Check pin on Google Maps</a>
     <div class="pe-fields">
-      {% include "crm/partials/field.html" with field=form.latitude %}
-      {% include "crm/partials/field.html" with field=form.longitude %}
       {% include "crm/partials/field.html" with field=form.business_phone %}
-      {% include "crm/partials/field.html" with field=form.google_maps_url wide=True %}
       {% include "crm/partials/field.html" with field=form.google_business_url wide=True %}
     </div>
   </div>

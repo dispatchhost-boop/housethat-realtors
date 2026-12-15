@@ -52,6 +52,10 @@ class Location(TimeStamped):
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, validators=[MinValueValidator(-180), MaxValueValidator(180)])
     business_phone = models.CharField(max_length=40, blank=True)
     google_maps_url = models.URLField(blank=True)
+    maps_embed_url = models.TextField(
+        blank=True,
+        help_text="Google Maps embed URL or full iframe HTML. The pin is read from this when you save.",
+    )
     google_business_url = models.URLField(blank=True, help_text="Google Business Profile URL.")
     service_areas = models.ManyToManyField(
         "self",
@@ -186,6 +190,43 @@ class Location(TimeStamped):
         return self.latitude is not None and self.longitude is not None
 
     @property
+    def google_maps_embed_url(self):
+        try:
+            return normalize_maps_embed_url(self.maps_embed_url)
+        except ValueError:
+            return ""
+
+    def _apply_embed_coordinates(self, previous_embed):
+        """Pin is taken only from the Google embed. Clearing the embed clears the pin."""
+        raw = (self.maps_embed_url or "").strip()
+        if raw:
+            try:
+                url = normalize_maps_embed_url(raw)
+            except ValueError:
+                return False
+            lat, lon = coords_from_maps_embed(url)
+        elif (previous_embed or "").strip():
+            lat, lon = None, None
+        else:
+            return False
+        if self.latitude == lat and self.longitude == lon:
+            return False
+        self.latitude, self.longitude = lat, lon
+        return True
+
+    def save(self, *args, **kwargs):
+        previous_embed = ""
+        if self.pk:
+            previous_embed = (
+                type(self).objects.filter(pk=self.pk).values_list("maps_embed_url", flat=True).first() or ""
+            )
+        coords_changed = self._apply_embed_coordinates(previous_embed)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and coords_changed:
+            kwargs["update_fields"] = list(set(update_fields) | {"latitude", "longitude"})
+        super().save(*args, **kwargs)
+
+    @property
     def video_embed_url(self):
         return _video_embed_url(self.video_url)
 
@@ -258,7 +299,10 @@ class Location(TimeStamped):
             }
         if (self.business_phone or "").strip():
             data["telephone"] = self.business_phone.strip()
-        if (self.google_maps_url or "").strip():
+        embed = self.google_maps_embed_url
+        if embed:
+            data["hasMap"] = embed
+        elif (self.google_maps_url or "").strip():
             data["hasMap"] = self.google_maps_url.strip()
         if (self.google_business_url or "").strip():
             data["sameAs"] = [self.google_business_url.strip()]

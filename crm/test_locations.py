@@ -31,7 +31,7 @@ class LocationManagerTests(CRMTestCase):
             "Complete Address",
             "Postal Code",
             "Business Phone",
-            "Google Maps URL",
+            "Google Maps iframe",
             "Google Business Profile URL",
             "Service Areas",
             "Hero / cover image",
@@ -69,10 +69,11 @@ class LocationManagerTests(CRMTestCase):
             "infrastructure": "",
             "landmarks": "",
             "video_url": "",
-            "latitude": "28.420100",
-            "longitude": "77.520200",
+            "maps_embed_url": (
+                '<iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d3504'
+                '!2d77.391029!3d28.535516!3m2!1i1024!2i768" width="600" height="450"></iframe>'
+            ),
             "business_phone": "+91 98765 43210",
-            "google_maps_url": "https://maps.google.com/?q=Sector+150",
             "google_business_url": "https://g.page/housethat",
             "service_areas": [str(other.pk)],
             "opening_hours": "Mo-Sa 10:00-19:00",
@@ -121,7 +122,11 @@ class LocationManagerTests(CRMTestCase):
         self.assertEqual(schema["address"]["postalCode"], "201310")
         self.assertEqual(schema["address"]["addressRegion"], "Uttar Pradesh")
         self.assertEqual(schema["areaServed"][0]["name"], "Sector 137, Noida")
-        self.assertEqual(schema["geo"]["latitude"], 28.4201)
+        self.assertEqual(schema["geo"]["latitude"], 28.535516)
+        self.assertEqual(schema["geo"]["longitude"], 77.391029)
+        self.assertIn("/maps/embed", schema["hasMap"])
+        self.assertNotIn('name="latitude"', html)
+        self.assertNotIn('name="longitude"', html)
 
         public = self.client.get(self.location.get_absolute_url())
         self.assertEqual(public.status_code, 200)
@@ -129,6 +134,8 @@ class LocationManagerTests(CRMTestCase):
         self.assertIn("Sector 150 Noida Homes", body)
         self.assertIn("RealEstateAgent", body)
         self.assertIn("application/ld+json", body)
+        self.assertIn("https://www.google.com/maps/embed?pb=", body)
+        self.assertNotIn("openstreetmap.org", body)
 
     def test_auto_schema_falls_back_to_local_business(self):
         blank = Location(name="Yamuna Expressway", city="Noida", slug="yamuna", schema_auto=True)

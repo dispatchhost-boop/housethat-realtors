@@ -642,6 +642,11 @@ def sector_page(request, slug):
     else:
         lat = lon = None
     map_embed_url, maps_url = _map_links(lat, lon, f"{location.name}, {location.city}")
+    if location.google_maps_embed_url:
+        map_embed_url = location.google_maps_embed_url
+        share = (location.google_maps_url or "").strip()
+        if share:
+            maps_url = share
     nearby = list(
         Location.objects.filter(city__iexact=location.city).exclude(pk=location.pk).order_by("display_order", "name")[:8]
     )

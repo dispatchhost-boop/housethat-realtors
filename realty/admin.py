@@ -59,12 +59,13 @@ class LocationAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("name",)}
     search_fields = ("name", "city", "area", "address", "postal_code")
     filter_horizontal = ("service_areas",)
+    readonly_fields = ("latitude", "longitude")
     inlines = [LocationAmenityInline, LocationFAQInline]
     fieldsets = (
         (None, {"fields": ("name", "country", "state", "city", "area", "address", "postal_code", "slug")}),
         ("Contact and map", {
             "fields": (
-                "latitude", "longitude", "business_phone", "google_maps_url", "google_business_url",
+                "maps_embed_url", "latitude", "longitude", "business_phone", "google_maps_url", "google_business_url",
                 "opening_hours", "service_areas",
             ),
         }),
