@@ -184,9 +184,11 @@
       </div>
       <a class="text-link" href="{% url 'listing' %}">{{ site_sections.home_locations.link_label|default:"All locations ↗" }}</a>
     </div>
-    <div class="cards four">
-      {% for loc in locations %}
-        <a class="location-card reveal" data-anim="zoom-in" href="{{ loc.get_absolute_url }}">
+    {% if locations %}
+    <div class="carousel locations-carousel" data-carousel data-carousel-autoplay="4500" aria-roledescription="carousel">
+      <div class="carousel-track location-cards" data-carousel-track tabindex="0" aria-label="Featured locations. More than four cards auto-scroll. Pause on hover.">
+        {% for loc in locations %}
+        <a class="location-card carousel-slide reveal" data-anim="zoom-in" href="{{ loc.get_absolute_url }}">
           {% if loc.image %}
             <img src="{{ loc.image.url }}" alt="{{ loc.name }}, {{ loc.city }}" width="480" height="320" loading="lazy">
           {% endif %}
@@ -195,10 +197,17 @@
             <small>{{ loc.city }} · Explore projects ↗</small>
           </span>
         </a>
-      {% empty %}
-        <div class="empty-state reveal" data-anim="fade-in">Locations appear here after they are recorded in the catalog.</div>
-      {% endfor %}
+        {% endfor %}
+      </div>
+      <div class="carousel-controls"{% if locations|length <= 4 %} hidden{% endif %}>
+        <button type="button" class="carousel-btn" data-carousel-prev aria-label="Previous locations">←</button>
+        <div class="carousel-dots" data-carousel-dots></div>
+        <button type="button" class="carousel-btn" data-carousel-next aria-label="Next locations">→</button>
+      </div>
     </div>
+    {% else %}
+      <div class="empty-state reveal" data-anim="fade-in">Locations appear here after they are recorded in the catalog.</div>
+    {% endif %}
   </div>
 </section>
 {% endif %}

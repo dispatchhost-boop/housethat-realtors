@@ -86,7 +86,7 @@ class Location(TimeStamped):
     )
     is_featured = models.BooleanField(
         default=False,
-        help_text="Show this location on homepage Explore by Location (up to four).",
+        help_text="Show this location on homepage Explore by Location. Four cards stay visible; further cards auto-scroll.",
     )
     # Sector page CMS (per-location; not global SiteSection keys).
     hero_title = models.CharField(

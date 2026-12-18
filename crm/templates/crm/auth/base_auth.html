@@ -9,16 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'crm/css/dashboard.css' %}?v=20261021p">
+  <link rel="icon" href="{% static 'realty/img/brand/favicon-mark.png' %}" sizes="32x32">
+  <link rel="stylesheet" href="{% static 'crm/css/dashboard.css' %}?v=20261216logo">
 </head>
 <body class="d-body">
   {% include "crm/partials/icons.html" %}
   <div class="auth-body">
     <aside class="auth-side">
-      <div class="auth-brand d-brand">
-        <span class="d-brand__mark">{% icon "logo" 26 %}</span>
-        <span class="d-brand__text"><strong>HouseThat</strong><small>Realtors</small></span>
-      </div>
+      <a class="auth-brand" href="/">
+        <img src="{% static 'realty/img/brand/logo-wordmark-light.png' %}" alt="HouseThat Realtors" width="982" height="293">
+      </a>
       <div>
         <h2>Staff workspace for leads, site visits and listings.</h2>
         <p>Access is limited to authorised team members. Every sign-in and sensitive change is recorded.</p>
@@ -32,6 +32,9 @@
     </aside>
     <main class="auth-main" id="main">
       <div class="auth-card">
+        <a class="auth-card__logo" href="/">
+          <img src="{% static 'realty/img/brand/logo-wordmark.png' %}" alt="HouseThat Realtors" width="982" height="293">
+        </a>
         {% block card %}{% endblock %}
       </div>
     </main>

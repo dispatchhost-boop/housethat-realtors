@@ -1,6 +1,10 @@
-{% load crm_tags %}
+{% load static crm_tags %}
 <header class="d-topbar">
   <button type="button" class="d-iconbtn d-topbar__menu" data-sidebar-open aria-controls="d-sidebar" aria-expanded="false" aria-label="Open navigation">{% icon "menu" 20 %}</button>
+  <a class="d-topbar__brand" href="{% url 'crm:dashboard' %}">
+    <img class="d-topbar__word" src="{% static 'realty/img/brand/logo-wordmark.png' %}" alt="HouseThat Realtors" width="982" height="293">
+    <img class="d-topbar__mark" src="{% static 'realty/img/brand/logo-mark.png' %}" alt="" width="554" height="653">
+  </a>
   <form class="d-search" action="{% url 'crm:search' %}" method="get" role="search">
     <label for="d-search-input" class="sr-only">Search leads, projects, builders and blogs</label>
     {% icon "search" 18 "d-search__icon" %}

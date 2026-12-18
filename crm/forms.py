@@ -1255,7 +1255,7 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
     field_group_defs = (
         (
             "Homepage · Explore by Location",
-            "Tick Featured to show this sector on the homepage (up to four). Lower order = earlier.",
+            "Tick Featured to show this sector on homepage Explore by Location. Four cards stay in a row; extra cards auto-scroll. Lower order = earlier.",
             ["is_featured", "display_order"],
         ),
         (
@@ -1403,7 +1403,7 @@ class LocationForm(FieldGroupsMixin, StyledMixin, ImageValidationMixin, SlugMixi
             )
         if "is_featured" in self.fields:
             self.fields["is_featured"].help_text = (
-                "Checked locations appear first in homepage Explore by Location (up to four)."
+                "Checked locations appear on homepage Explore by Location. Four stay visible; further cards auto-scroll."
             )
         if "display_order" in self.fields:
             self.fields["display_order"].help_text = "Lower numbers appear earlier among featured locations."

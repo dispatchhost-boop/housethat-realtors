@@ -38,7 +38,7 @@ def site_chrome(request):
     if not favicon_url:
         from django.templatetags.static import static
 
-        favicon_url = static("realty/img/favicon.svg")
+        favicon_url = static("realty/img/brand/favicon-mark.png")
     return {
         "site_settings": site_settings,
         "site_sections": sections,

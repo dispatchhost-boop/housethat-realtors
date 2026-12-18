@@ -1,9 +1,8 @@
 <footer class="sf">
   <div class="sf-inner sf-grid">
     <div class="sf-brand">
-      <a class="logo logo-light" href="{% url 'home' %}">
-        <span class="logo-mark" aria-hidden="true">⌂</span>
-        <span>{{ site_settings.company_name|default:"HouseThat" }}<small>{{ site_settings.tagline|default:"REAL ESTATE. REAL PEOPLE." }}</small></span>
+      <a class="logo logo-light" href="{% url 'home' %}" aria-label="{{ site_settings.company_name|default:'HouseThat Realtors' }}">
+        {% include "realty/partials/brand_logo.html" %}
       </a>
       <p>{{ site_settings.footer_blurb|default:"Discover properties with clarity, local expertise and human guidance across Noida, Greater Noida, Gurgaon and Yamuna Expressway." }}</p>
       {% with links=site_settings.social_links %}

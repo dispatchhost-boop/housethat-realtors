@@ -8,7 +8,7 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'realty/css/listing.css' %}?v=20261021e">
-  <link rel="stylesheet" href="{% static 'realty/css/sector.css' %}?v=20261210e">
+  <link rel="stylesheet" href="{% static 'realty/css/sector.css' %}?v=20261215hero">
   <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% if hero_image %}{{ hero_image|webp:1280 }}{% elif location.image %}{{ location.image|webp:1280 }}{% else %}{% static 'realty/img/sector/video.webp' %}{% endif %}">
   {% if location_schema_json %}
   <script type="application/ld+json">{{ location_schema_json|safe }}</script>
@@ -263,7 +263,7 @@
   {% endif %}
 
   {% if section == "map" %}
-  <section class="sc-block" aria-labelledby="sc-map-title">
+  <section class="sc-block sc-block--band" aria-labelledby="sc-map-title">
     <div class="sc-wrap sc-place{% if not social %} sc-place--solo{% endif %}">
       {% if map_embed_url or map_places %}
       <div>
@@ -272,14 +272,14 @@
             <h2 id="sc-map-title">Location Map</h2>
             <p>Explore {{ location.name }} and nearby published projects.</p>
           </div>
+          <a class="sc-more" href="{{ maps_url }}" target="_blank" rel="noopener noreferrer">View on Google Maps →</a>
         </header>
         <div class="sc-map">
           {% if map_embed_url %}
-            <iframe title="Map of {{ location.name }}" src="{{ map_embed_url }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <iframe title="Map of {{ location.name }}" src="{{ map_embed_url }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
           {% else %}
             <p class="sc-empty">A map pin appears when coordinates are added for this sector.</p>
           {% endif %}
-          <a class="sc-map__btn" href="{{ maps_url }}" target="_blank" rel="noopener noreferrer">View on Google Maps →</a>
         </div>
         {% if map_places %}
         <ul class="sc-pins">

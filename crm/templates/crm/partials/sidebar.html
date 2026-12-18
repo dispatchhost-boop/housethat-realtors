@@ -1,9 +1,9 @@
-{% load crm_tags %}
+{% load static crm_tags %}
 <aside class="d-sidebar" id="d-sidebar" aria-label="Dashboard navigation">
   <div class="d-sidebar__brand">
     <button type="button" class="d-brand" data-sidebar-rail aria-pressed="false" aria-label="Collapse sidebar" title="Collapse sidebar">
-      <span class="d-brand__mark">{% icon "logo" 26 %}</span>
-      <span class="d-brand__text"><strong>HouseThat</strong><small>Real Estate. Real People.</small></span>
+      <img class="d-brand__word" src="{% static 'realty/img/brand/logo-wordmark-light.png' %}" alt="HouseThat Realtors" width="982" height="293">
+      <img class="d-brand__markimg" src="{% static 'realty/img/brand/logo-mark-light.png' %}" alt="" width="554" height="653">
       {% icon "chevron-left" 14 "d-brand__arrow" %}
     </button>
     <button type="button" class="d-iconbtn d-sidebar__close" data-sidebar-close aria-label="Close navigation">{% icon "x" 20 %}</button>

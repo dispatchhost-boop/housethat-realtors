@@ -150,7 +150,7 @@ def home(request):
         locations = list(
             Location.objects.filter(is_featured=True)
             .annotate(live_count=Count("projects", filter=live_projects, distinct=True))
-            .order_by("display_order", "-live_count", "name")[:4]
+            .order_by("display_order", "-live_count", "name")
         )
     from .insight_categories import homepage_insight_cards
 
@@ -163,7 +163,7 @@ def home(request):
     )
     amenities = []
     if show_tools:
-        for loc in locations:
+        for loc in locations[:4]:
             amenities.extend(list(loc.amenities.filter(is_published=True)[:3]))
     price_trends = (
         PriceTrend.objects.filter(is_published=True).select_related("location")[:4]
@@ -1255,7 +1255,7 @@ def favicon_ico(request):
         except ValueError:
             continue
     try:
-        return redirect(staticfiles_storage.url("realty/img/favicon.svg"))
+        return redirect(staticfiles_storage.url("realty/img/brand/favicon-mark.png"))
     except Exception:
         return HttpResponseNotFound()
 

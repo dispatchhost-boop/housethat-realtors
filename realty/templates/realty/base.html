@@ -13,7 +13,7 @@
   <meta http-equiv="content-language" content="{% block meta_language %}{{ site_settings.resolved_website_language|default:'en-IN' }}{% endblock %}">
   <link rel="canonical" href="{% block canonical %}{{ request.build_absolute_uri }}{% endblock %}">
   {% block robots_meta %}<meta name="robots" content="{{ default_robots_content|default:'index, follow' }}">{% endblock %}
-  <link rel="icon" href="{{ favicon_url|default:'/favicon.ico' }}" sizes="any">
+  <link rel="icon" href="{{ favicon_url|default:'/favicon.ico' }}" sizes="32x32">
   <link rel="shortcut icon" href="/favicon.ico">
   {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
@@ -35,7 +35,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;700;800&display=optional" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;700;800&display=optional"></noscript>
   {% block head_css %}
-  <link rel="stylesheet" href="{% static 'realty/css/site.css' %}?v=20261215nav">
+  <link rel="stylesheet" href="{% static 'realty/css/site.css' %}?v=20261216logo3">
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'realty/css/mobile.css' %}?v=20261214about">
   {% endblock %}
@@ -44,9 +44,8 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="header" id="top">
     <div class="container nav">
-      <a class="logo" href="{% url 'home' %}">
-        <span class="logo-mark" aria-hidden="true">⌂</span>
-        <span>{{ site_settings.company_name|default:"HouseThat" }}<small>{{ site_settings.tagline|default:"REAL ESTATE. REAL PEOPLE." }}</small></span>
+      <a class="logo" href="{% url 'home' %}" aria-label="{{ site_settings.company_name|default:'HouseThat Realtors' }}">
+        {% include "realty/partials/brand_logo.html" %}
       </a>
       <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation" data-menu>☰</button>
       <nav class="nav-links" id="navigation" aria-label="Primary">
@@ -143,9 +142,8 @@
   <footer class="footer">
     <div class="container footer-grid">
       <div>
-        <a class="logo logo-light" href="{% url 'home' %}">
-          <span class="logo-mark" aria-hidden="true">⌂</span>
-          <span>{{ site_settings.company_name|default:"HouseThat" }}<small>{{ site_settings.tagline|default:"REAL ESTATE. REAL PEOPLE." }}</small></span>
+        <a class="logo logo-light" href="{% url 'home' %}" aria-label="{{ site_settings.company_name|default:'HouseThat Realtors' }}">
+          {% include "realty/partials/brand_logo.html" %}
         </a>
         <p>{{ site_settings.footer_blurb|default:"Discover properties with clarity, local expertise and human guidance across Noida, Greater Noida, Gurgaon and Yamuna Expressway." }}</p>
         {% with links=site_settings.social_links %}

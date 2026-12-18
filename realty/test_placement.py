@@ -255,6 +255,23 @@ class ProjectPlacementTests(TestCase):
         self.assertIn(good.name, names)
         self.assertNotIn("Junk Placeholder Loc", names)
 
+    def test_explore_by_location_scrolls_after_four_cards(self):
+        for index in range(5):
+            Location.objects.create(
+                name=f"Scroll Sector {index}",
+                slug=f"scroll-sector-{index}",
+                city="Noida",
+                is_featured=True,
+                display_order=index + 1,
+            )
+        response = self.client.get(reverse("home"))
+        names = [loc.name for loc in response.context["locations"]]
+        self.assertEqual(sum(name.startswith("Scroll Sector") for name in names), 5)
+        html = response.content.decode()
+        self.assertIn('data-carousel-autoplay="4500"', html)
+        self.assertIn("locations-carousel", html)
+        self.assertEqual(html.count("Scroll Sector"), 5)
+
     def test_homepage_marketing_cms_copy_and_section_toggle(self):
         from .models import SiteSetting
 
