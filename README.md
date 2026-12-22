@@ -2,6 +2,8 @@
 
 A responsive navy / champagne-gold / ivory real estate website built with Django templates. Catalog, search, project pages, inquiries, site visits, favorites, comparison, insights and newsletter leads are managed from the staff CRM dashboard at `/dashboard/`.
 
+Project guide: [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md).
+
 ## Run on Windows (Python 3.11+)
 
 Open PowerShell in this folder (`d:\Housethat-Realtors`):

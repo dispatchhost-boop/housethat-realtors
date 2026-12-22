@@ -1,0 +1,23 @@
+{% extends "crm/base.html" %}
+{% block title %}Documentation{% endblock %}
+{% block content %}
+<div class="d-page-head d-doc-head">
+  <div>
+    <h1 class="d-page-title">Documentation</h1>
+    <p class="d-page-sub">Staff guide for the HouseThat website and CRM. Choose a section to jump to it.</p>
+  </div>
+</div>
+<div class="d-doc-layout">
+  <nav class="d-card d-doc-toc" aria-label="Documentation sections">
+    <p class="d-doc-toc__label">In this guide</p>
+    <ol>
+      {% for item in toc %}
+        <li><a href="#{{ item.id }}">{{ item.title }}</a></li>
+      {% endfor %}
+    </ol>
+  </nav>
+  <article class="d-card d-doc">
+    {{ doc_html|safe }}
+  </article>
+</div>
+{% endblock %}

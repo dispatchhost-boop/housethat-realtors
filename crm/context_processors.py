@@ -97,6 +97,7 @@ NAV_GROUPS = [
             {"label": "Security Log", "icon": "lock", "route": "crm:audit_log", "perm": "crm.view_security_log"},
             {"label": "System Check", "icon": "activity", "route": "crm:system_check", "superuser": True},
             {"label": "My Security", "icon": "key", "route": "crm:account_security"},
+            {"label": "Documentation", "icon": "file", "route": "crm:documentation"},
         ],
     },
 ]

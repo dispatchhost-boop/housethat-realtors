@@ -485,6 +485,14 @@ def team_reset_password(request, pk):
     return redirect("crm:team")
 
 
+@dashboard_view()
+def documentation(request):
+    from .documentation import documentation_page
+
+    doc_html, toc = documentation_page()
+    return render(request, "crm/documentation.html", {"doc_html": doc_html, "toc": toc})
+
+
 def permission_denied(request, exception=None):
     user = getattr(request, "user", None)
     on_dashboard = request.path.startswith("/dashboard/")

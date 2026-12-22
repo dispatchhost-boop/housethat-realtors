@@ -45,6 +45,7 @@
       <div class="d-pop__panel d-menu" id="d-profile-menu" role="menu" hidden>
         <div class="d-menu__head"><strong>{{ crm_user_name }}</strong><small>{{ request.user.email|default:crm_role }}</small></div>
         <a role="menuitem" href="/" target="_blank" rel="noopener">{% icon "external" 16 %} View website</a>
+        <a role="menuitem" href="{% url 'crm:documentation' %}">{% icon "file" 16 %} Documentation</a>
         <a role="menuitem" href="{% url 'crm:account_security' %}">{% icon "shield" 16 %} Account security</a>
         <a role="menuitem" href="{% url 'crm:password_change' %}">{% icon "key" 16 %} Change password</a>
         {% if request.user.is_superuser %}<a role="menuitem" href="{% url 'admin:app_list' 'realty' %}">{% icon "settings" 16 %} Django admin</a>{% endif %}

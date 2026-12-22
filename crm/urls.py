@@ -120,4 +120,5 @@ urlpatterns = [
     path("team/<int:pk>/reset-password/", views.team_reset_password, name="team_reset_password"),
     path("security-log/", views.audit_log, name="audit_log"),
     path("system-check/", diagnostics_views.system_check, name="system_check"),
+    path("documentation/", views.documentation, name="documentation"),
 ]
